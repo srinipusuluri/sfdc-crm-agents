@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salesforce AI Agent Portal</title>
+    <style>
+        :root {
+            --primary: #00a1e0;
+            --secondary: #1589ee;
+            --accent: #ff6b6b;
+            --dark: #2c3e50;
+            --light: #f8f9fa;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            color: white;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .tabs-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .tab-header {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 1.5rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #6c757d;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            background: rgba(0, 161, 224, 0.1);
+            color: var(--primary);
+        }
+
+        .tab-btn.active {
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: white;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 2rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .agent-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .agent-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-left: 5px solid var(--primary);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .agent-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+
+        .agent-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            opacity: 0.1;
+            border-radius: 50%;
+        }
+
+        .agent-category {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        .agent-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+        }
+
+        .agent-description {
+            color: #6c757d;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .data-grounding {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 10px;
+            border-left: 4px solid var(--secondary);
+        }
+
+        .data-grounding h4 {
+            color: var(--dark);
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .data-points {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .data-point {
+            background: white;
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            color: #495057;
+            border: 1px solid #dee2e6;
+        }
+
+        .grounding-icon {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: var(--secondary);
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            font-weight: 500;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+
+        .color-internal { background: var(--primary); }
+        .color-external { background: var(--accent); }
+        .color-hybrid { background: var(--success); }
+        .color-orchestration { background: #9c27b0; }
+
+        .search-box {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .search-input {
+            width: 100%;
+            max-width: 500px;
+            padding: 1rem;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 161, 224, 0.1);
+        }
+
+        .footer-note {
+            text-align: center;
+            color: white;
+            opacity: 0.8;
+            margin-top: 2rem;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .tab-header {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .legend {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Salesforce AI Agent Portal</h1>
+            <p class="subtitle">Intelligent automation for every aspect of your customer relationship management</p>
+        </header>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color color-internal"></div>
+                Internal CRM Agents (Employee-Facing)
+            </div>
+            <div class="legend-item">
+                <div class="legend-color color-external"></div>
+                External CRM Agents (Customer-Facing)
+            </div>
+            <div class="legend-item">
+                <div class="legend-color color-hybrid"></div>
+                Hybrid Agents (Both)
+            </div>
+            <div class="legend-item">
+                <div class="legend-color color-orchestration"></div>
+                Agent Orchestration (Integration)
+            </div>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search agents by name, category, or data source...">
+        </div>
+
+        <div class="tabs-container">
+            <div class="tab-header">
+                <button class="tab-btn active" onclick="switchTab('internal')">👥 Internal CRM Agents</button>
+                <button class="tab-btn" onclick="switchTab('external')">🌐 External CRM Agents</button>
+                <button class="tab-btn" onclick="switchTab('hybrid')">🔄 Hybrid Agents</button>
+                <button class="tab-btn" onclick="switchTab('orchestration')">🔗 Agent Orchestration</button>
+            </div>
+
+            <div id="internal" class="tab-content active">
+                <div class="agent-grid">
+                    <!-- Support & Service Operations -->
+                    <div class="agent-card" data-category="Support & Service Operations" data-search="Case Routing Agent">
+                        <span class="agent-category">Support & Service Operations</span>
+                        <h3 class="agent-title">Case Routing Agent</h3>
+                        <p class="agent-description">Automatically assigns incoming cases to the appropriate team or queue based on complexity, skills, and workload.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Case records</span>
+                                <span class="data-point">Queue definitions</span>
+                                <span class="data-point">User skills & roles</span>
+                                <span class="data-point">Workload metrics</span>
+                                <span class="data-point">SLA requirements</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Support & Service Operations" data-search="Case Summary Agent">
+                        <span class="agent-category">Support & Service Operations</span>
+                        <h3 class="agent-title">Case Summary Agent</h3>
+                        <p class="agent-description">Summarizes customer conversations, emails, and case history to provide quick context for support teams.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Case comments</span>
+                                <span class="data-point">Email threads</span>
+                                <span class="data-point">Activity history</span>
+                                <span class="data-point">Related cases</span>
+                                <span class="data-point">Customer profile</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Support & Service Operations" data-search="Resolution Recommendation Agent">
+                        <span class="agent-category">Support & Service Operations</span>
+                        <h3 class="agent-title">Resolution Recommendation Agent</h3>
+                        <p class="agent-description">Suggests possible resolutions based on past cases and knowledge articles to accelerate problem-solving.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Closed case solutions</span>
+                                <span class="data-point">Knowledge articles</span>
+                                <span class="data-point">Case similarity patterns</span>
+                                <span class="data-point">Product information</span>
+                                <span class="data-point">Resolution time metrics</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Support & Service Operations" data-search="Case Escalation Detection Agent">
+                        <span class="agent-category">Support & Service Operations</span>
+                        <h3 class="agent-title">Case Escalation Detection Agent</h3>
+                        <p class="agent-description">Identifies cases that require escalation due to severity, SLA breach, or customer sentiment.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Case severity levels</span>
+                                <span class="data-point">SLA timers</span>
+                                <span class="data-point">Customer sentiment</span>
+                                <span class="data-point">Escalation history</span>
+                                <span class="data-point">Priority rules</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Support & Service Operations" data-search="Knowledge Suggestion Agent">
+                        <span class="agent-category">Support & Service Operations</span>
+                        <h3 class="agent-title">Knowledge Suggestion Agent</h3>
+                        <p class="agent-description">Recommends knowledge articles while agents are handling cases to improve resolution quality.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Knowledge base articles</span>
+                                <span class="data-point">Case keywords</span>
+                                <span class="data-point">Article ratings</span>
+                                <span class="data-point">Usage statistics</span>
+                                <span class="data-point">Product categories</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Support & Service Operations" data-search="Reply Recommendation Agent">
+                        <span class="agent-category">Support & Service Operations</span>
+                        <h3 class="agent-title">Reply Recommendation Agent</h3>
+                        <p class="agent-description">Generates suggested responses to customer emails, chats, or case comments for human agents to review.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Customer messages</span>
+                                <span class="data-point">Case context</span>
+                                <span class="data-point">Response templates</span>
+                                <span class="data-point">Tone guidelines</span>
+                                <span class="data-point">Resolution patterns</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Support & Service Operations" data-search="Conversation Sentiment Agent">
+                        <span class="agent-category">Support & Service Operations</span>
+                        <h3 class="agent-title">Conversation Sentiment Agent</h3>
+                        <p class="agent-description">Detects frustrated or unhappy customers in real time to enable proactive intervention.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Customer messages</span>
+                                <span class="data-point">Tone analysis</span>
+                                <span class="data-point">Response time</span>
+                                <span class="data-point">Case history</span>
+                                <span class="data-point">Resolution satisfaction</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Human Agent Productivity & Training -->
+                    <div class="agent-card" data-category="Human Agent Productivity & Training" data-search="Human Agent Training Agent">
+                        <span class="agent-category">Human Agent Productivity & Training</span>
+                        <h3 class="agent-title">Human Agent Training Agent</h3>
+                        <p class="agent-description">Trains support agents using simulated cases and guided workflows to improve skills and knowledge.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Training scenarios</span>
+                                <span class="data-point">Knowledge articles</span>
+                                <span class="data-point">Performance metrics</span>
+                                <span class="data-point">Best practices</span>
+                                <span class="data-point">Product documentation</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Human Agent Productivity & Training" data-search="Coaching Agent">
+                        <span class="agent-category">Human Agent Productivity & Training</span>
+                        <h3 class="agent-title">Coaching Agent</h3>
+                        <p class="agent-description">Provides live suggestions to agents during conversations to improve customer interactions.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Live chat transcripts</span>
+                                <span class="data-point">Customer sentiment</span>
+                                <span class="data-point">Response quality</span>
+                                <span class="data-point">Resolution guidelines</span>
+                                <span class="data-point">Agent performance</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Human Agent Productivity & Training" data-search="Quality Monitoring Agent">
+                        <span class="agent-category">Human Agent Productivity & Training</span>
+                        <h3 class="agent-title">Quality Monitoring Agent</h3>
+                        <p class="agent-description">Reviews agent conversations for compliance and quality to maintain service standards.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Conversation transcripts</span>
+                                <span class="data-point">Quality scorecards</span>
+                                <span class="data-point">Compliance rules</span>
+                                <span class="data-point">Resolution metrics</span>
+                                <span class="data-point">Customer feedback</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Human Agent Productivity & Training" data-search="Conversation Review Agent">
+                        <span class="agent-category">Human Agent Productivity & Training</span>
+                        <h3 class="agent-title">Conversation Review Agent</h3>
+                        <p class="agent-description">Analyzes completed cases to identify improvement opportunities and training needs.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Case resolution quality</span>
+                                <span class="data-point">Customer satisfaction</span>
+                                <span class="data-point">Resolution time</span>
+                                <span class="data-point">Agent performance</span>
+                                <span class="data-point">Training effectiveness</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Human Agent Productivity & Training" data-search="Knowledge Training Agent">
+                        <span class="agent-category">Human Agent Productivity & Training</span>
+                        <h3 class="agent-title">Knowledge Training Agent</h3>
+                        <p class="agent-description">Helps agents learn and stay updated with knowledge base articles and product information.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Knowledge articles</span>
+                                <span class="data-point">Product updates</span>
+                                <span class="data-point">Training modules</span>
+                                <span class="data-point">Agent knowledge gaps</span>
+                                <span class="data-point">Learning progress</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sales & Revenue Agents -->
+                    <div class="agent-card" data-category="Sales & Revenue Agents" data-search="Lead Qualification Agent">
+                        <span class="agent-category">Sales & Revenue Agents</span>
+                        <h3 class="agent-title">Lead Qualification Agent</h3>
+                        <p class="agent-description">Scores and prioritizes leads based on engagement, demographics, and behavioral patterns.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Lead information</span>
+                                <span class="data-point">Engagement metrics</span>
+                                <span class="data-point">Demographic data</span>
+                                <span class="data-point">Lead scoring models</span>
+                                <span class="data-point">Conversion history</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Sales & Revenue Agents" data-search="Opportunity Insights Agent">
+                        <span class="agent-category">Sales & Revenue Agents</span>
+                        <h3 class="agent-title">Opportunity Insights Agent</h3>
+                        <p class="agent-description">Identifies risks and suggests next steps in deals to improve win rates and close timelines.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Opportunity data</span>
+                                <span class="data-point">Sales stages</span>
+                                <span class="data-point">Competitive analysis</span>
+                                <span class="data-point">Historical win rates</span>
+                                <span class="data-point">Deal health metrics</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Sales & Revenue Agents" data-search="Account Research Agent">
+                        <span class="agent-category">Sales & Revenue Agents</span>
+                        <h3 class="agent-title">Account Research Agent</h3>
+                        <p class="agent-description">Pulls company insights and contact details automatically to support account-based selling.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Account information</span>
+                                <span class="data-point">Contact details</span>
+                                <span class="data-point">Company data</span>
+                                <span class="data-point">Social media insights</span>
+                                <span class="data-point">News & events</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Sales & Revenue Agents" data-search="Sales Email Drafting Agent">
+                        <span class="agent-category">Sales & Revenue Agents</span>
+                        <h3 class="agent-title">Sales Email Drafting Agent</h3>
+                        <p class="agent-description">Generates personalized outreach emails based on prospect information and sales context.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Prospect information</span>
+                                <span class="data-point">Email templates</span>
+                                <span class="data-point">Personalization rules</span>
+                                <span class="data-point">Sales context</span>
+                                <span class="data-point">Response patterns</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Sales & Revenue Agents" data-search="Pipeline Forecast Agent">
+                        <span class="agent-category">Sales & Revenue Agents</span>
+                        <h3 class="agent-title">Pipeline Forecast Agent</h3>
+                        <p class="agent-description">Predicts sales pipeline and revenue based on historical data and current opportunity status.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Opportunity pipeline</span>
+                                <span class="data-point">Historical close rates</span>
+                                <span class="data-point">Sales cycle length</span>
+                                <span class="data-point">Forecast accuracy</span>
+                                <span class="data-point">Revenue trends</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Internal Productivity & Search Agents -->
+                    <div class="agent-card" data-category="Internal Productivity & Search" data-search="CRM Search Agent">
+                        <span class="agent-category">Internal Productivity & Search</span>
+                        <h3 class="agent-title">CRM Search Agent</h3>
+                        <p class="agent-description">Searches across accounts, contacts, cases, and documents with intelligent filtering and ranking.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">All CRM objects</span>
+                                <span class="data-point">Document content</span>
+                                <span class="data-point">User permissions</span>
+                                <span class="data-point">Search history</span>
+                                <span class="data-point">Relevance scoring</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Internal Productivity & Search" data-search="Knowledge Base Search Agent">
+                        <span class="agent-category">Internal Productivity & Search</span>
+                        <h3 class="agent-title">Knowledge Base Search Agent</h3>
+                        <p class="agent-description">Helps employees find internal documentation, policies, and procedures quickly.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Knowledge articles</span>
+                                <span class="data-point">Document metadata</span>
+                                <span class="data-point">Access permissions</span>
+                                <span class="data-point">Search patterns</span>
+                                <span class="data-point">Article ratings</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Internal Productivity & Search" data-search="Meeting Notes Agent">
+                        <span class="agent-category">Internal Productivity & Search</span>
+                        <h3 class="agent-title">Meeting Notes Agent</h3>
+                        <p class="agent-description">Transcribes and summarizes calls or meetings, extracting key points and action items.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Meeting transcripts</span>
+                                <span class="data-point">Action items</span>
+                                <span class="data-point">Key decisions</span>
+                                <span class="data-point">Participant notes</span>
+                                <span class="data-point">Follow-up tasks</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Internal Productivity & Search" data-search="Task Automation Agent">
+                        <span class="agent-category">Internal Productivity & Search</span>
+                        <h3 class="agent-title">Task Automation Agent</h3>
+                        <p class="agent-description">Automatically creates follow-up tasks based on case resolution, meeting outcomes, or sales activities.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Activity triggers</span>
+                                <span class="data-point">Task templates</span>
+                                <span class="data-point">Assignment rules</span>
+                                <span class="data-point">Due date logic</span>
+                                <span class="data-point">Priority settings</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Internal Productivity & Search" data-search="Data Cleanup Agent">
+                        <span class="agent-category">Internal Productivity & Search</span>
+                        <h3 class="agent-title">Data Cleanup Agent</h3>
+                        <p class="agent-description">Detects duplicate or incomplete CRM records and suggests cleanup actions.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Duplicate detection</span>
+                                <span class="data-point">Data quality rules</span>
+                                <span class="data-point">Merge recommendations</span>
+                                <span class="data-point">Validation rules</span>
+                                <span class="data-point">Cleanup history</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Internal Productivity & Search" data-search="Report & Insights Agent">
+                        <span class="agent-category">Internal Productivity & Search</span>
+                        <h3 class="agent-title">Report & Insights Agent</h3>
+                        <p class="agent-description">Generates reports and dashboards automatically based on business requirements and data patterns.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Report templates</span>
+                                <span class="data-point">Data sources</span>
+                                <span class="data-point">Business metrics</span>
+                                <span class="data-point">Visualization rules</span>
+                                <span class="data-point">Distribution lists</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="external" class="tab-content">
+                <div class="agent-grid">
+                    <!-- Customer Support Interaction Agents -->
+                    <div class="agent-card" data-category="Customer Support Interaction" data-search="Chat Agent">
+                        <span class="agent-category">Customer Support Interaction</span>
+                        <h3 class="agent-title">Chat Agent</h3>
+                        <p class="agent-description">Handles AI chatbot or live chat interactions, providing instant support and guidance.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Chat transcripts</span>
+                                <span class="data-point">Customer profiles</span>
+                                <span class="data-point">Knowledge articles</span>
+                                <span class="data-point">Response templates</span>
+                                <span class="data-point">Escalation rules</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Customer Support Interaction" data-search="Case Creation Agent">
+                        <span class="agent-category">Customer Support Interaction</span>
+                        <h3 class="agent-title">Case Creation Agent</h3>
+                        <p class="agent-description">Allows customers to create support cases through self-service portals or chat interfaces.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Case templates</span>
+                                <span class="data-point">Customer information</span>
+                                <span class="data-point">Issue categorization</span>
+                                <span class="data-point">Priority rules</span>
+                                <span class="data-point">Validation rules</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Customer Support Interaction" data-search="Case Status Agent">
+                        <span class="agent-category">Customer Support Interaction</span>
+                        <h3 class="agent-title">Case Status Agent</h3>
+                        <p class="agent-description">Lets customers check the status of their cases and receive updates on resolution progress.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Case status updates</span>
+                                <span class="data-point">SLA progress</span>
+                                <span class="data-point">Resolution timeline</span>
+                                <span class="data-point">Customer notifications</span>
+                                <span class="data-point">Escalation status</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Customer Support Interaction" data-search="Self-Service Troubleshooting Agent">
+                        <span class="agent-category">Customer Support Interaction</span>
+                        <h3 class="agent-title">Self-Service Troubleshooting Agent</h3>
+                        <p class="agent-description">Guides customers through problem-solving steps using interactive diagnostics and knowledge articles.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Troubleshooting guides</span>
+                                <span class="data-point">Knowledge articles</span>
+                                <span class="data-point">Diagnostic questions</span>
+                                <span class="data-point">Solution paths</span>
+                                <span class="data-point">Escalation triggers</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Case Management Agents (Customer Side) -->
+                    <div class="agent-card" data-category="Case Management (Customer)" data-search="Case Escalation Agent">
+                        <span class="agent-category">Case Management (Customer)</span>
+                        <h3 class="agent-title">Case Escalation Agent</h3>
+                        <p class="agent-description">Allows customers to request escalation when issues remain unresolved or urgent.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Escalation criteria</span>
+                                <span class="data-point">Case history</span>
+                                <span class="data-point">Customer priority</span>
+                                <span class="data-point">Resolution attempts</span>
+                                <span class="data-point">Escalation workflow</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Case Management (Customer)" data-search="Case Closure Agent">
+                        <span class="agent-category">Case Management (Customer)</span>
+                        <h3 class="agent-title">Case Closure Agent</h3>
+                        <p class="agent-description">Confirms resolution with the customer and closes the case once the issue is resolved.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Resolution confirmation</span>
+                                <span class="data-point">Customer satisfaction</span>
+                                <span class="data-point">Case resolution status</span>
+                                <span class="data-point">Follow-up requirements</span>
+                                <span class="data-point">Closure workflow</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Case Management (Customer)" data-search="Case Reopen Agent">
+                        <span class="agent-category">Case Management (Customer)</span>
+                        <h3 class="agent-title">Case Reopen Agent</h3>
+                        <p class="agent-description">Allows customers to reopen a case if the issue persists or new information becomes available.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Reopen criteria</span>
+                                <span class="data-point">Case closure history</span>
+                                <span class="data-point">New issue details</span>
+                                <span class="data-point">Customer justification</span>
+                                <span class="data-point">Reopen workflow</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search & Knowledge Agents -->
+                    <div class="agent-card" data-category="Search & Knowledge" data-search="Search Agent">
+                        <span class="agent-category">Search & Knowledge</span>
+                        <h3 class="agent-title">Search Agent</h3>
+                        <p class="agent-description">Helps customers search FAQs, help articles, and documentation with intelligent results.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Knowledge base content</span>
+                                <span class="data-point">Search queries</span>
+                                <span class="data-point">Search history</span>
+                                <span class="data-point">Article ratings</span>
+                                <span class="data-point">Relevance scoring</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Search & Knowledge" data-search="Knowledge Recommendation Agent">
+                        <span class="agent-category">Search & Knowledge</span>
+                        <h3 class="agent-title">Knowledge Recommendation Agent</h3>
+                        <p class="agent-description">Suggests relevant help articles automatically based on customer queries and context.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Customer queries</span>
+                                <span class="data-point">Article relevance</span>
+                                <span class="data-point">Customer history</span>
+                                <span class="data-point">Article popularity</span>
+                                <span class="data-point">Resolution success</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Search & Knowledge" data-search="Product Information Agent">
+                        <span class="agent-category">Search & Knowledge</span>
+                        <h3 class="agent-title">Product Information Agent</h3>
+                        <p class="agent-description">Answers questions about products or services, providing detailed specifications and features.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Product catalog</span>
+                                <span class="data-point">Product specifications</span>
+                                <span class="data-point">Feature descriptions</span>
+                                <span class="data-point">Pricing information</span>
+                                <span class="data-point">Availability status</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Document & Request Submission Agents -->
+                    <div class="agent-card" data-category="Document & Request Submission" data-search="Document Submission Agent">
+                        <span class="agent-category">Document & Request Submission</span>
+                        <h3 class="agent-title">Document Submission Agent</h3>
+                        <p class="agent-description">Allows customers to upload required documents securely for processing and review.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Document types</span>
+                                <span class="data-point">File upload limits</span>
+                                <span class="data-point">Security requirements</span>
+                                <span class="data-point">Processing workflows</span>
+                                <span class="data-point">Storage policies</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Document & Request Submission" data-search="Form Intake Agent">
+                        <span class="agent-category">Document & Request Submission</span>
+                        <h3 class="agent-title">Form Intake Agent</h3>
+                        <p class="agent-description">Collects structured information for requests or onboarding through interactive forms.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Form templates</span>
+                                <span class="data-point">Field validation</span>
+                                <span class="data-point">Data mapping</span>
+                                <span class="data-point">Submission workflows</span>
+                                <span class="data-point">Approval processes</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Document & Request Submission" data-search="Claims Submission Agent">
+                        <span class="agent-category">Document & Request Submission</span>
+                        <h3 class="agent-title">Claims Submission Agent</h3>
+                        <p class="agent-description">Allows submission of claims or service requests with required documentation and details.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Claim types</span>
+                                <span class="data-point">Required documentation</span>
+                                <span class="data-point">Claim status tracking</span>
+                                <span class="data-point">Approval workflows</span>
+                                <span class="data-point">Payment processing</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Document & Request Submission" data-search="Identity Verification Agent">
+                        <span class="agent-category">Document & Request Submission</span>
+                        <h3 class="agent-title">Identity Verification Agent</h3>
+                        <p class="agent-description">Verifies customer identity before processing requests to ensure security and compliance.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Identity documents</span>
+                                <span class="data-point">Verification methods</span>
+                                <span class="data-point">Compliance requirements</span>
+                                <span class="data-point">Security protocols</span>
+                                <span class="data-point">Audit trails</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Feedback & Satisfaction Agents -->
+                    <div class="agent-card" data-category="Customer Feedback & Satisfaction" data-search="Survey Agent">
+                        <span class="agent-category">Customer Feedback & Satisfaction</span>
+                        <h3 class="agent-title">Survey Agent</h3>
+                        <p class="agent-description">Sends general feedback surveys after interactions to gather customer insights.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Survey templates</span>
+                                <span class="data-point">Response tracking</span>
+                                <span class="data-point">Feedback analysis</span>
+                                <span class="data-point">Customer segments</span>
+                                <span class="data-point">Improvement insights</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Customer Feedback & Satisfaction" data-search="CSAT Survey Agent">
+                        <span class="agent-category">Customer Feedback & Satisfaction</span>
+                        <h3 class="agent-title">CSAT Survey Agent</h3>
+                        <p class="agent-description">Sends Customer Satisfaction surveys after case resolution to measure service quality.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">CSAT questionnaires</span>
+                                <span class="data-point">Case resolution triggers</span>
+                                <span class="data-point">Satisfaction scoring</span>
+                                <span class="data-point">Response analysis</span>
+                                <span class="data-point">Service improvement</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Customer Feedback & Satisfaction" data-search="NPS Survey Agent">
+                        <span class="agent-category">Customer Feedback & Satisfaction</span>
+                        <h3 class="agent-title">NPS Survey Agent</h3>
+                        <p class="agent-description">Collects Net Promoter Score feedback to measure customer loyalty and advocacy.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">NPS questionnaires</span>
+                                <span class="data-point">Promoter analysis</span>
+                                <span class="data-point">Detractor feedback</span>
+                                <span class="data-point">Loyalty trends</span>
+                                <span class="data-point">Customer advocacy</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Customer Feedback & Satisfaction" data-search="Feedback Analysis Agent">
+                        <span class="agent-category">Customer Feedback & Satisfaction</span>
+                        <h3 class="agent-title">Feedback Analysis Agent</h3>
+                        <p class="agent-description">Analyzes survey responses and sentiment to identify trends and improvement opportunities.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Survey responses</span>
+                                <span class="data-point">Sentiment analysis</span>
+                                <span class="data-point">Trend identification</span>
+                                <span class="data-point">Improvement recommendations</span>
+                                <span class="data-point">Customer insights</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Portal & Engagement Agents -->
+                    <div class="agent-card" data-category="Customer Portal & Engagement" data-search="Customer Portal Assistant Agent">
+                        <span class="agent-category">Customer Portal & Engagement</span>
+                        <h3 class="agent-title">Customer Portal Assistant Agent</h3>
+                        <p class="agent-description">Helps customers navigate self-service portals, find information, and complete tasks.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Portal navigation</span>
+                                <span class="data-point">Task guidance</span>
+                                <span class="data-point">Information location</span>
+                                <span class="data-point">User permissions</span>
+                                <span class="data-point">Portal features</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Customer Portal & Engagement" data-search="Appointment Scheduling Agent">
+                        <span class="agent-category">Customer Portal & Engagement</span>
+                        <h3 class="agent-title">Appointment Scheduling Agent</h3>
+                        <p class="agent-description">Allows customers to schedule service calls or meetings with available time slots and reminders.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Calendar integration</span>
+                                <span class="data-point">Availability slots</span>
+                                <span class="data-point">Scheduling rules</span>
+                                <span class="data-point">Reminder system</span>
+                                <span class="data-point">Confirmation workflows</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Customer Portal & Engagement" data-search="Order Tracking Agent">
+                        <span class="agent-category">Customer Portal & Engagement</span>
+                        <h3 class="agent-title">Order Tracking Agent</h3>
+                        <p class="agent-description">Provides updates on orders, shipments, or requests with real-time status information.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Order status</span>
+                                <span class="data-point">Shipment tracking</span>
+                                <span class="data-point">Delivery estimates</span>
+                                <span class="data-point">Status notifications</span>
+                                <span class="data-point">Customer updates</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="hybrid" class="tab-content">
+                <div class="agent-grid">
+                    <!-- Hybrid Agents -->
+                    <div class="agent-card" data-category="Hybrid" data-search="Search Agent">
+                        <span class="agent-category">Hybrid</span>
+                        <h3 class="agent-title">Search Agent</h3>
+                        <p class="agent-description">Used in both internal CRM and customer portals to search across all relevant data sources.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">All CRM objects</span>
+                                <span class="data-point">Knowledge articles</span>
+                                <span class="data-point">Customer data</span>
+                                <span class="data-point">Employee data</span>
+                                <span class="data-point">Access permissions</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Hybrid" data-search="Knowledge Agent">
+                        <span class="agent-category">Hybrid</span>
+                        <h3 class="agent-title">Knowledge Agent</h3>
+                        <p class="agent-description">Provides knowledge articles to both customers and agents, adapting content based on user role.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Knowledge base content</span>
+                                <span class="data-point">User role permissions</span>
+                                <span class="data-point">Content personalization</span>
+                                <span class="data-point">Article ratings</span>
+                                <span class="data-point">Usage analytics</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Hybrid" data-search="Conversation Summary Agent">
+                        <span class="agent-category">Hybrid</span>
+                        <h3 class="agent-title">Conversation Summary Agent</h3>
+                        <p class="agent-description">Summarizes conversations for both sides, providing key points and action items to all participants.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Conversation transcripts</span>
+                                <span class="data-point">Key discussion points</span>
+                                <span class="data-point">Action items</span>
+                                <span class="data-point">Participant roles</span>
+                                <span class="data-point">Follow-up requirements</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Hybrid" data-search="Translation Agent">
+                        <span class="agent-category">Hybrid</span>
+                        <h3 class="agent-title">Translation Agent</h3>
+                        <p class="agent-description">Translates conversations between customers and agents in real-time for global support.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Conversation languages</span>
+                                <span class="data-point">Translation accuracy</span>
+                                <span class="data-point">Cultural context</span>
+                                <span class="data-point">Language preferences</span>
+                                <span class="data-point">Translation history</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Hybrid" data-search="Workflow Automation Agent">
+                        <span class="agent-category">Hybrid</span>
+                        <h3 class="agent-title">Workflow Automation Agent</h3>
+                        <p class="agent-description">Automates backend workflows triggered by customer interactions, updating both internal and external systems.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Workflow triggers</span>
+                                <span class="data-point">Process automation</span>
+                                <span class="data-point">System integration</span>
+                                <span class="data-point">Status synchronization</span>
+                                <span class="data-point">Notification rules</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="orchestration" class="tab-content">
+                <div class="agent-grid">
+                    <!-- MuleSoft Integration Agents -->
+                    <div class="agent-card" data-category="MuleSoft Integration" data-search="MuleSoft Connector Agent">
+                        <span class="agent-category">MuleSoft Integration</span>
+                        <h3 class="agent-title">MuleSoft Connector Agent</h3>
+                        <p class="agent-description">Automatically creates and manages MuleSoft API connectors for Salesforce integration with external systems.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Salesforce objects</span>
+                                <span class="data-point">API specifications</span>
+                                <span class="data-point">Integration requirements</span>
+                                <span class="data-point">Data mappings</span>
+                                <span class="data-point">Security configurations</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="MuleSoft Integration" data-search="API Gateway Agent">
+                        <span class="agent-category">MuleSoft Integration</span>
+                        <h3 class="agent-title">API Gateway Agent</h3>
+                        <p class="agent-description">Manages API gateway configurations, rate limiting, and security policies for Salesforce integrations.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">API endpoints</span>
+                                <span class="data-point">Rate limits</span>
+                                <span class="data-point">Security policies</span>
+                                <span class="data-point">Authentication methods</span>
+                                <span class="data-point">Monitoring metrics</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="MuleSoft Integration" data-search="Data Transformation Agent">
+                        <span class="agent-category">MuleSoft Integration</span>
+                        <h3 class="agent-title">Data Transformation Agent</h3>
+                        <p class="agent-description">Automatically transforms data formats between Salesforce and external systems using MuleSoft DataWeave.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Source data formats</span>
+                                <span class="data-point">Target data formats</span>
+                                <span class="data-point">Transformation rules</span>
+                                <span class="data-point">Data validation</span>
+                                <span class="data-point">Error handling</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Slack Integration Agents -->
+                    <div class="agent-card" data-category="Slack Integration" data-search="Slack Notification Agent">
+                        <span class="agent-category">Slack Integration</span>
+                        <h3 class="agent-title">Slack Notification Agent</h3>
+                        <p class="agent-description">Sends real-time notifications to Slack channels for Salesforce events, case updates, and workflow triggers.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Salesforce events</span>
+                                <span class="data-point">Notification rules</span>
+                                <span class="data-point">Slack channels</span>
+                                <span class="data-point">Message templates</span>
+                                <span class="data-point">User permissions</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Slack Integration" data-search="Slack Bot Agent">
+                        <span class="agent-category">Slack Integration</span>
+                        <h3 class="agent-title">Slack Bot Agent</h3>
+                        <p class="agent-description">Provides conversational interface in Slack for Salesforce data queries, case management, and reporting.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Slack conversations</span>
+                                <span class="data-point">Salesforce queries</span>
+                                <span class="data-point">Bot responses</span>
+                                <span class="data-point">User authentication</span>
+                                <span class="data-point">Command mappings</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Slack Integration" data-search="Slack Workflow Agent">
+                        <span class="agent-category">Slack Integration</span>
+                        <h3 class="agent-title">Slack Workflow Agent</h3>
+                        <p class="agent-description">Orchestrates multi-step workflows between Slack and Salesforce for approvals, task management, and collaboration.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Workflow definitions</span>
+                                <span class="data-point">Approval processes</span>
+                                <span class="data-point">Task assignments</span>
+                                <span class="data-point">Status tracking</span>
+                                <span class="data-point">Collaboration tools</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ERP Integration Agents -->
+                    <div class="agent-card" data-category="ERP Integration" data-search="ERP Sync Agent">
+                        <span class="agent-category">ERP Integration</span>
+                        <h3 class="agent-title">ERP Sync Agent</h3>
+                        <p class="agent-description">Synchronizes customer, product, and order data between Salesforce and ERP systems like SAP, Oracle, or Microsoft Dynamics.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Customer master data</span>
+                                <span class="data-point">Product catalogs</span>
+                                <span class="data-point">Order information</span>
+                                <span class="data-point">Inventory levels</span>
+                                <span class="data-point">Financial data</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="ERP Integration" data-search="Order Management Agent">
+                        <span class="agent-category">ERP Integration</span>
+                        <h3 class="agent-title">Order Management Agent</h3>
+                        <p class="agent-description">Automates order processing workflows between Salesforce Commerce Cloud and ERP order management systems.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Order creation</span>
+                                <span class="data-point">Order validation</span>
+                                <span class="data-point">Inventory allocation</span>
+                                <span class="data-point">Shipping coordination</span>
+                                <span class="data-point">Status updates</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="ERP Integration" data-search="Invoice Processing Agent">
+                        <span class="agent-category">ERP Integration</span>
+                        <h3 class="agent-title">Invoice Processing Agent</h3>
+                        <p class="agent-description">Automates invoice generation, validation, and posting between Salesforce billing and ERP financial systems.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Billing data</span>
+                                <span class="data-point">Invoice templates</span>
+                                <span class="data-point">Payment terms</span>
+                                <span class="data-point">Tax calculations</span>
+                                <span class="data-point">Financial posting</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SAP Integration Agents -->
+                    <div class="agent-card" data-category="SAP Integration" data-search="SAP Connector Agent">
+                        <span class="agent-category">SAP Integration</span>
+                        <h3 class="agent-title">SAP Connector Agent</h3>
+                        <p class="agent-description">Creates and manages SAP-specific connectors for seamless integration with Salesforce using SAP PI/PO or CPI.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">SAP RFCs</span>
+                                <span class="data-point">BAPIs</span>
+                                <span class="data-point">IDocs</span>
+                                <span class="data-point">SAP OData services</span>
+                                <span class="data-point">Authentication protocols</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="SAP Integration" data-search="SAP Material Master Agent">
+                        <span class="agent-category">SAP Integration</span>
+                        <h3 class="agent-title">SAP Material Master Agent</h3>
+                        <p class="agent-description">Synchronizes product and material data between SAP ERP and Salesforce CPQ or Commerce Cloud.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Material master data</span>
+                                <span class="data-point">Pricing information</span>
+                                <span class="data-point">Availability checks</span>
+                                <span class="data-point">Product hierarchies</span>
+                                <span class="data-point">Classification data</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="SAP Integration" data-search="SAP Customer Data Agent">
+                        <span class="agent-category">SAP Integration</span>
+                        <h3 class="agent-title">SAP Customer Data Agent</h3>
+                        <p class="agent-description">Synchronizes customer master data, credit limits, and payment terms between SAP SD and Salesforce Sales Cloud.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Customer master records</span>
+                                <span class="data-point">Credit management</span>
+                                <span class="data-point">Payment terms</span>
+                                <span class="data-point">Shipping data</span>
+                                <span class="data-point">Billing data</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Multi-Agent Orchestration -->
+                    <div class="agent-card" data-category="Multi-Agent Orchestration" data-search="Workflow Orchestrator Agent">
+                        <span class="agent-category">Multi-Agent Orchestration</span>
+                        <h3 class="agent-title">Workflow Orchestrator Agent</h3>
+                        <p class="agent-description">Coordinates multiple AI agents to execute complex business workflows across Salesforce and integrated systems.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Workflow definitions</span>
+                                <span class="data-point">Agent coordination</span>
+                                <span class="data-point">Task dependencies</span>
+                                <span class="data-point">Error handling</span>
+                                <span class="data-point">Execution monitoring</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Multi-Agent Orchestration" data-search="Event-Driven Agent">
+                        <span class="agent-category">Multi-Agent Orchestration</span>
+                        <h3 class="agent-title">Event-Driven Agent</h3>
+                        <p class="agent-description">Triggers agent workflows based on real-time events from Salesforce, external systems, or user interactions.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Platform events</span>
+                                <span class="data-point">Change data capture</span>
+                                <span class="data-point">External webhooks</span>
+                                <span class="data-point">User actions</span>
+                                <span class="data-point">System triggers</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Multi-Agent Orchestration" data-search="Intelligent Routing Agent">
+                        <span class="agent-category">Multi-Agent Orchestration</span>
+                        <h3 class="agent-title">Intelligent Routing Agent</h3>
+                        <p class="agent-description">Dynamically routes requests to the most appropriate agent based on complexity, expertise, and workload.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Request analysis</span>
+                                <span class="data-point">Agent capabilities</span>
+                                <span class="data-point">Workload balancing</span>
+                                <span class="data-point">Routing rules</span>
+                                <span class="data-point">Performance metrics</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Multi-Agent Orchestration" data-search="Error Recovery Agent">
+                        <span class="agent-category">Multi-Agent Orchestration</span>
+                        <h3 class="agent-title">Error Recovery Agent</h3>
+                        <p class="agent-description">Monitors agent workflows and automatically handles errors, retries, and fallback scenarios.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Error detection</span>
+                                <span class="data-point">Retry logic</span>
+                                <span class="data-point">Fallback procedures</span>
+                                <span class="data-point">Alert notifications</span>
+                                <span class="data-point">Recovery workflows</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="agent-card" data-category="Multi-Agent Orchestration" data-search="Performance Monitor Agent">
+                        <span class="agent-category">Multi-Agent Orchestration</span>
+                        <h3 class="agent-title">Performance Monitor Agent</h3>
+                        <p class="agent-description">Tracks and analyzes agent performance, identifies bottlenecks, and optimizes workflow efficiency.</p>
+                        <div class="data-grounding">
+                            <h4><span class="grounding-icon"></span> Salesforce Data Grounding</h4>
+                            <div class="data-points">
+                                <span class="data-point">Execution metrics</span>
+                                <span class="data-point">Response times</span>
+                                <span class="data-point">Success rates</span>
+                                <span class="data-point">Resource utilization</span>
+                                <span class="data-point">Optimization recommendations</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-note">
+            <p>💡 Tip: Use the search box above to find specific agents by name, category, or data source. Click on different tabs to explore Internal, External, and Hybrid agents.</p>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabName) {
+            // Hide all tab contents
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+            
+            // Remove active class from all buttons
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked button
+            event.target.classList.add('active');
+            
+            // Reset search when switching tabs
+            document.getElementById('searchInput').value = '';
+            filterAgents('');
+        }
+
+        function filterAgents(searchTerm) {
+            const agents = document.querySelectorAll('.agent-card');
+            const activeTab = document.querySelector('.tab-content.active');
+            const activeTabId = activeTab ? activeTab.id : 'internal';
+            
+            searchTerm = searchTerm.toLowerCase();
+            
+            agents.forEach(agent => {
+                const agentTab = agent.closest('.tab-content').id;
+                const category = agent.getAttribute('data-category').toLowerCase();
+                const searchContent = agent.getAttribute('data-search').toLowerCase();
+                
+                // Only show agents from active tab
+                if (agentTab !== activeTabId) {
+                    agent.style.display = 'none';
+                    return;
+                }
+                
+                // Filter based on search term
+                if (searchTerm === '' || category.includes(searchTerm) || searchContent.includes(searchTerm)) {
+                    agent.style.display = 'block';
+                } else {
+                    agent.style.display = 'none';
+                }
+            });
+        }
+
+        // Add search functionality
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            filterAgents(e.target.value);
+        });
+    </script>
+</body>
+</html>
